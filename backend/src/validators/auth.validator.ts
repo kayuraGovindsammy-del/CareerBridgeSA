@@ -57,6 +57,25 @@ export const registerSchema = z
         message: 'Organisation name is required for providers',
       });
     }
+
   });
+
+  export const loginSchema = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .email('Please enter a valid email address')
+      .max(254)
+      .transform((email) => email.toLowerCase()),
+
+    password: z
+      .string()
+      .min(1, 'Password is required')
+      .max(128),
+  })
+  .strict();
+
+export type LoginInput = z.infer<typeof loginSchema>;
 
 export type RegisterInput = z.infer<typeof registerSchema>;

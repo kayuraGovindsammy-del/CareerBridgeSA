@@ -18,3 +18,14 @@ export interface RegisterResult {
   user: AuthUser;
   message: string;
 }
+
+export interface LoginResult {
+  user: AuthUser;
+  token: string;
+  expiresAt: Date;
+}
+
+export interface AuthSession {
+  sessionId: string;
+  user: AuthUser;
+}

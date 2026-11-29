@@ -7,6 +7,12 @@ import { hashPassword } from '../utils/password.js';
 import type { RegisterInput } from '../validators/auth.validator.js';
 import type { RegisterResult } from '../types/auth.types.js';
 
+import { verifyPassword } from '../utils/password.js';
+import { createSession } from './session.service.js';
+
+import type { LoginInput } from '../validators/auth.validator.js';
+import type { LoginResult } from '../types/auth.types.js';
+
 export async function registerUser(
   input: RegisterInput,
 ): Promise<RegisterResult> {
@@ -96,4 +102,89 @@ export async function registerUser(
 
     throw error;
   }
+}
+
+// Used to reduce timing differences when an email
+// does not exist in the database.
+const dummyPasswordHash = hashPassword(
+  'unused-dummy-password-for-authentication',
+);
+
+export async function loginUser(
+  input: LoginInput,
+  userAgent?: string,
+): Promise<LoginResult> {
+  const { email, password } = input;
+
+  const user = await prisma.user.findUnique({
+    where: {
+      email,
+    },
+
+    select: {
+      id: true,
+      email: true,
+      firstName: true,
+      lastName: true,
+      passwordHash: true,
+      role: true,
+      status: true,
+      emailVerified: true,
+      createdAt: true,
+    },
+  });
+
+  const passwordHash =
+    user?.passwordHash ?? (await dummyPasswordHash);
+
+  const passwordValid = await verifyPassword(
+    passwordHash,
+    password,
+  );
+
+  if (!user || !passwordValid) {
+    throw new ApiError(
+      401,
+      'Invalid email or password',
+      'INVALID_CREDENTIALS',
+    );
+  }
+
+  if (user.status !== 'ACTIVE') {
+    throw new ApiError(
+      403,
+      'This account is currently unavailable',
+      'ACCOUNT_UNAVAILABLE',
+    );
+  }
+
+  await prisma.user.update({
+    where: {
+      id: user.id,
+    },
+    data: {
+      lastLoginAt: new Date(),
+    },
+  });
+
+  const session = await createSession(
+    user.id,
+    userAgent,
+  );
+
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      role: user.role,
+      status: user.status,
+      emailVerified: user.emailVerified,
+      createdAt: user.createdAt,
+    },
+
+    token: session.token,
+    expiresAt: session.expiresAt,
+  };
 }
