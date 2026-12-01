@@ -11,6 +11,9 @@ import Footer from './components/layout/Footer';
 import Home from './pages/Home';
 import Opportunities from './pages/Opportunities';
 import OpportunityDetails from './pages/OpportunityDetails';
+import ProtectedRoute from './components/auth/ProtectedRoute';
+import GuestRoute from './components/auth/GuestRoute';
+import DashboardRedirect from './components/auth/DashboardRedirect';
 
 function ComingSoon({ title }: { title: string }) {
   return (
@@ -63,15 +66,62 @@ export default function App() {
               element={<ComingSoon title="About Us" />}
             />
 
-            <Route
-              path="/login"
-              element={<ComingSoon title="Log In" />}
-            />
+            {/* Guest-only routes */}
+<Route element={<GuestRoute />}>
+  <Route
+    path="/login"
+    element={<div>Login page coming soon</div>}
+  />
 
-            <Route
-              path="/register"
-              element={<ComingSoon title="Create an Account" />}
-            />
+  <Route
+    path="/register"
+    element={<div>Registration page coming soon</div>}
+  />
+</Route>
+
+{/* General authenticated dashboard route */}
+<Route element={<ProtectedRoute />}>
+  <Route
+    path="/dashboard"
+    element={<DashboardRedirect />}
+  />
+</Route>
+
+{/* Applicant routes */}
+<Route
+  element={
+    <ProtectedRoute allowedRoles={['APPLICANT']} />
+  }
+>
+  <Route
+    path="/dashboard/applicant"
+    element={<div>Applicant dashboard</div>}
+  />
+</Route>
+
+{/* Provider routes */}
+<Route
+  element={
+    <ProtectedRoute allowedRoles={['PROVIDER']} />
+  }
+>
+  <Route
+    path="/dashboard/provider"
+    element={<div>Provider dashboard</div>}
+  />
+</Route>
+
+{/* Administrator routes */}
+<Route
+  element={
+    <ProtectedRoute allowedRoles={['ADMIN']} />
+  }
+>
+  <Route
+    path="/dashboard/admin"
+    element={<div>Administrator dashboard</div>}
+  />
+</Route>
 
             <Route
               path="/privacy"
